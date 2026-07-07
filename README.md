@@ -1,0 +1,1 @@
+SOC Simulator is a Docker-based lab environment that automates security operations training scenarios. It combines Splunk log aggregation with dynamic threat actors that simulate attacks (port scans, SSH brute-force), corporate workstations generating normal activity, and a Flask web interface for managing simulations across isolated networks. 
