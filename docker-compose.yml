@@ -1,0 +1,73 @@
+networks:
+  soc_net:
+    ipam:
+      config:
+        - subnet: 192.168.1.0/24
+  corp_net:
+    name: soc_corp_net #Hardcoded so the Python script can find it
+    ipam:
+      config:
+        - subnet: 192.168.10.0/24
+  ext_net:
+    name: soc_ext_net #Hardcoded so the Python script can find it
+    ipam:
+      config:
+        - subnet: 192.168.100.0/24
+        
+services:
+  splunk_server:
+    # Build our custom Splunk image instead of pulling the default
+    build: ./splunk_custom
+    container_name: splunk_server
+    environment:
+      - SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_PASSWORD=MySplunkLabServer
+      - SPLUNK_ROLE=splunk_standalone 
+    ports:
+      - "8000:8000"    # Web GUI
+      - "9997:9997"    # Splunk Data Ingestion
+      - "8089:8089"    # Management Port
+    volumes:
+      - splunk_etc:/opt/splunk/etc
+      - splunk_var:/opt/splunk/var
+      - ./deployment-apps:/opt/splunk/etc/deployment-apps
+    networks:
+      soc_net:
+        ipv4_address: 192.168.1.10
+      corp_net:
+        ipv4_address: 192.168.10.10
+
+  # This simply builds the image template for the Python script to use
+  corporate_base_image:
+    build: ./corp_workstation
+    image: soc_workstation_image
+    command: ["echo", "Target base ready."]
+
+  # Actor image template 
+  actor_base_image:
+    build: ./actor_workstation
+    image: soc_actor_image
+    command: ["echo", "Actor base ready."]
+
+  environment_control:
+    build: ./env_control
+    container_name: environment_control
+    depends_on:
+      - corporate_base_image
+      - actor_base_image
+    ports:
+      - "5000:5000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      soc_net:
+        ipv4_address: 192.168.1.100
+      corp_net:
+        ipv4_address: 192.168.10.100
+      ext_net:
+        ipv4_address: 192.168.100.100
+
+volumes:
+  splunk_etc:
+  splunk_var:
